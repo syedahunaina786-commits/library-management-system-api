@@ -1,0 +1,177 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Libra - Library Management</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">L</div>
+            <div>Libra<span>Library System</span></div>
+        </div>
+
+        <p class="nav-label">MAIN MENU</p>
+        <nav>
+            <a href="#" class="nav-link active" data-page="dashboard">▦ <span>Dashboard</span></a>
+            <a href="#" class="nav-link" data-page="books">▤ <span>Books</span></a>
+            <a href="#" class="nav-link" data-page="members">♙ <span>Members</span></a>
+            <a href="#" class="nav-link" data-page="borrow">⇄ <span>Borrow & Return</span></a>
+            <a href="#" class="nav-link" data-page="history">◷ <span>Borrow History</span></a>
+            <a href="#" class="nav-link" data-page="fines">＄ <span>Fines</span></a>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="profile-avatar">H</div>
+            <div class="profile-info">
+                <strong>Administrator</strong>
+                <span>Library Manager</span>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <div>
+                <h2 id="page-title">Dashboard</h2>
+                <p>Welcome back! Here's your library overview.</p>
+            </div>
+            <div class="top-actions">
+                <span id="api-status" class="status">● Checking API...</span>
+                <button id="themeToggle" class="theme-btn">🌙 Dark Mode</button>
+
+                <div class="user-avatar">H</div>
+            </div>
+        </header>
+
+        <section id="dashboard-page" class="page">
+            <div class="welcome">
+                <div>
+                    <span class="eyebrow">LIBRARY OVERVIEW</span>
+                    <h1>Manage your library<br>with confidence.</h1>
+                    <p>Organize books, members and borrowing activity in one place.</p>
+                </div>
+                <div class="welcome-icon">📚</div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-icon blue">▤</div>
+                    <span>Total Books</span>
+                    <h2 id="total-books">6</h2>
+                    <small>Books in inventory</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon purple">♙</div>
+                    <span>Total Members</span>
+                    <h2>128</h2>
+                    <small>Registered members</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">⇄</div>
+                    <span>Books Borrowed</span>
+                    <h2>34</h2>
+                    <small>Currently borrowed</small>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon orange">◷</div>
+                    <span>Overdue Books</span>
+                    <h2>05</h2>
+                    <small>Require attention</small>
+                </div>
+            </div>
+
+            <div class="content-card">
+                <div class="section-heading">
+                    <div>
+                        <h3>Recently Added Books</h3>
+                        <p>Explore your library collection.</p>
+                    </div>
+                    <button class="primary-btn" onclick="openModal()">+ Add New Book</button>
+                </div>
+
+                <div class="toolbar">
+                    <input id="search" type="search" placeholder="Search by title or author...">
+                    <select id="category-filter">
+                        <option value="">All Categories</option>
+                        <option>Programming</option>
+                        <option>Computer Science</option>
+                        <option>Database</option>
+                        <option>Fiction</option>
+                    </select>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>BOOK TITLE</th>
+                                <th>AUTHOR</th>
+                                <th>CATEGORY</th>
+                                <th>ISBN</th>
+                                <th>AVAILABLE</th>
+                                <th>STATUS</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-table"></tbody>
+                    </table>
+                </div>
+                <p class="demo-note">Demo data is displayed until the Books API is connected.</p>
+            </div>
+        </section>
+
+        <section id="other-page" class="page hidden">
+            <div class="content-card empty-state">
+                <div class="empty-icon">📚</div>
+                <h2 id="other-title">Coming Soon</h2>
+                <p id="other-description">This module will be connected to your backend API.</p>
+            </div>
+        </section>
+    </main>
+</div>
+
+<div id="book-modal" class="modal hidden">
+    <div class="modal-content">
+        <div class="modal-heading">
+            <div>
+                <h2>Add New Book</h2>
+                <p>Enter the book information below.</p>
+            </div>
+            <button class="close-btn" onclick="closeModal()">×</button>
+        </div>
+
+        <form id="book-form">
+            <label>Book Title</label>
+            <input id="book-title" required placeholder="Enter book title">
+
+            <label>Author</label>
+            <input id="book-author" required placeholder="Enter author name">
+
+            <label>Category</label>
+            <select id="book-category" required>
+                <option value="">Select category</option>
+                <option>Programming</option>
+                <option>Computer Science</option>
+                <option>Database</option>
+                <option>Fiction</option>
+            </select>
+
+            <label>ISBN</label>
+            <input id="book-isbn" required placeholder="Enter ISBN">
+
+            <label>Available Copies</label>
+            <input id="book-quantity" type="number" min="0" value="1" required>
+
+            <button class="primary-btn full-btn" type="submit">Save Book</button>
+        </form>
+    </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<script src="js/app.js"></script>
+</body>
+</html>
