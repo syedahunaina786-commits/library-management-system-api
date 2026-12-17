@@ -1,37 +1,10 @@
-﻿// AUTHENTICATION PROTECTION
+﻿// ==========================================
+// 1. AUTHENTICATION PROTECTION
+// ==========================================
 const authToken = localStorage.getItem("libraryToken");
 
 if (!authToken) {
     window.location.replace("/auth.html");
-}
-
-const demoBooks = [
-    {title:"Clean Code",author:"Robert C. Martin",category:"Programming",isbn:"9780132350884",quantity:5},
-    {title:"Introduction to Algorithms",author:"Thomas H. Cormen",category:"Computer Science",isbn:"9780262046305",quantity:3},
-    {title:"Database System Concepts",author:"Abraham Silberschatz",category:"Database",isbn:"9780078022159",quantity:4},
-    {title:"The Pragmatic Programmer",author:"David Thomas",category:"Programming",isbn:"9780135957059",quantity:2},
-    {title:"Artificial Intelligence",author:"Stuart Russell",category:"Computer Science",isbn:"9780134610993",quantity:0},
-    {title:"The Alchemist",author:"Paulo Coelho",category:"Fiction",isbn:"9780061122415",quantity:6}
-];
-
-let books = [];
-
-async function loadBooksFromAPI() {
-    try {
-        const res = await fetch("http://localhost:5000/api/books", {
-            headers: { "Authorization": "Bearer " + localStorage.getItem("libraryToken") }
-        });
-        const result = await res.json();
-        if (result.success) {
-            books = result.data.map(b => ({
-                ...b,
-                quantity: b.availableCopies
-            }));
-            renderBooks();
-        }
-    } catch (err) {
-        console.error("Books load error:", err);
-    }
 }
 
 const defaultDemoBooks = [
@@ -42,12 +15,22 @@ const defaultDemoBooks = [
     { title: "The Alchemist", author: "Paulo Coelho", category: "Fiction", isbn: "9780061122415", quantity: 6 }
 ];
 
+let books = [];
+
+const table = document.getElementById("books-table");
+const search = document.getElementById("search");
+const filter = document.getElementById("category-filter");
+
+// ==========================================
+// 2. LOAD & RENDER BOOKS (API + DEMO FALLBACK)
+// ==========================================
 async function loadBooksFromAPI() {
     try {
-        const res = await fetch("http://localhost:5000/api/books", {
+        const res = await fetch("/api/books", {
             headers: { "Authorization": "Bearer " + localStorage.getItem("libraryToken") }
         });
         const result = await res.json();
+
         if (result.success && result.data.length > 0) {
             books = result.data.map(b => ({
                 ...b,
@@ -63,12 +46,8 @@ async function loadBooksFromAPI() {
     }
 }
 
-loadBooksFromAPI();
-const table = document.getElementById("books-table");
-const search = document.getElementById("search");
-const filter = document.getElementById("category-filter");
-
 function renderBooks() {
+    if (!table) return;
     const term = search.value.toLowerCase();
     const category = filter.value;
 
@@ -81,7 +60,12 @@ function renderBooks() {
     table.innerHTML = "";
 
     if (!filtered.length) {
-        table.innerHTML = '<tr><td colspan="6">No books found.</td></tr>';
+        const emptyRow = document.createElement("tr");
+        const emptyCell = document.createElement("td");
+        emptyCell.colSpan = 6;
+        emptyCell.textContent = "No books found.";
+        emptyRow.appendChild(emptyCell);
+        table.appendChild(emptyRow);
         return;
     }
 
@@ -119,12 +103,16 @@ function renderBooks() {
         table.appendChild(row);
     });
 
-    document.getElementById("total-books").textContent = books.length;
+    const totalBooksEl = document.getElementById("total-books");
+    if (totalBooksEl) totalBooksEl.textContent = books.length;
 }
 
 search.addEventListener("input", renderBooks);
 filter.addEventListener("change", renderBooks);
 
+// ==========================================
+// 3. MODAL, TOAST & ADD BOOK (SAVES TO DB)
+// ==========================================
 function openModal() {
     document.getElementById("book-modal").classList.remove("hidden");
 }
@@ -137,29 +125,47 @@ function showToast(message) {
     const toast = document.getElementById("toast");
     toast.textContent = message;
     toast.style.display = "block";
-    setTimeout(() => toast.style.display = "none", 2500);
+    setTimeout(() => (toast.style.display = "none"), 2500);
 }
 
-document.getElementById("book-form").addEventListener("submit", event => {
+document.getElementById("book-form").addEventListener("submit", async event => {
     event.preventDefault();
 
-    const newBook = {
+    const payload = {
         title: document.getElementById("book-title").value.trim(),
         author: document.getElementById("book-author").value.trim(),
         category: document.getElementById("book-category").value,
         isbn: document.getElementById("book-isbn").value.trim(),
-        quantity: Number(document.getElementById("book-quantity").value)
+        totalCopies: Number(document.getElementById("book-quantity").value)
     };
 
-    if (!newBook.title || !newBook.author || !newBook.isbn) return;
+    try {
+        const res = await fetch("/api/books", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + localStorage.getItem("libraryToken")
+            },
+            body: JSON.stringify(payload)
+        });
 
-    books.unshift(newBook);
-    renderBooks();
-    event.target.reset();
-    closeModal();
-    showToast("Book added to demo list successfully!");
+        const data = await res.json();
+        if (res.ok) {
+            await loadBooksFromAPI();
+            event.target.reset();
+            closeModal();
+            showToast("Book saved to database!");
+        } else {
+            showToast(data.message || "Only Admin/Librarian can add books");
+        }
+    } catch (error) {
+        showToast("Error connecting to server");
+    }
 });
 
+// ==========================================
+// 4. SIDEBAR NAVIGATION
+// ==========================================
 const pageContent = {
     dashboard: ["Dashboard", "Welcome back! Here's your library overview."],
     books: ["Books Management", "Manage and explore your book collection."],
@@ -183,18 +189,20 @@ document.querySelectorAll(".nav-link").forEach(link => {
         document.getElementById("other-page").classList.toggle("hidden", page === "dashboard");
 
         document.getElementById("other-title").textContent = pageContent[page][0];
-        document.getElementById("other-description").textContent = pageContent[page][1] + " Backend integration is pending.";
+        document.getElementById("other-description").textContent = pageContent[page][1];
     });
 });
 
+// ==========================================
+// 5. API HEALTH & DYNAMIC STATS
+// ==========================================
 async function checkAPI() {
     const status = document.getElementById("api-status");
 
     try {
-        const response = await fetch("http://localhost:5000/api/health");
+        const response = await fetch("/api/health");
         if (!response.ok) throw new Error("API unavailable");
 
-        const data = await response.json();
         status.textContent = "● API Connected";
         status.className = "status online";
     } catch (error) {
@@ -203,11 +211,36 @@ async function checkAPI() {
     }
 }
 
-renderBooks();
+async function updateDashboardStats() {
+    try {
+        const headers = { "Authorization": "Bearer " + localStorage.getItem("libraryToken") };
+
+        const memRes = await fetch("/api/members", { headers });
+        const memData = await memRes.json();
+        if (memData.success) {
+            document.querySelectorAll(".stat-card h2")[1].textContent = memData.count || 0;
+        }
+
+        const borRes = await fetch("/api/borrow/history", { headers });
+        const borData = await borRes.json();
+        if (borData.success) {
+            const active = borData.data.filter(r => r.status === "Borrowed").length;
+            const overdue = borData.data.filter(r => r.status === "Borrowed" && new Date(r.dueDate) < new Date()).length;
+            document.querySelectorAll(".stat-card h2")[2].textContent = active;
+            document.querySelectorAll(".stat-card h2")[3].textContent = overdue;
+        }
+    } catch (e) {
+        console.log("Using default stats");
+    }
+}
+
+loadBooksFromAPI();
 checkAPI();
+updateDashboardStats();
 
-
-// USER PROFILE AND LOGOUT
+// ==========================================
+// 6. USER PROFILE AND LOGOUT
+// ==========================================
 (function setupUserSession() {
     const token = localStorage.getItem("libraryToken");
     if (!token) return;
@@ -253,6 +286,10 @@ checkAPI();
         topActions.appendChild(logoutButton);
     }
 })();
+
+// ==========================================
+// 7. DARK & LIGHT MODE TOGGLE
+// ==========================================
 const themeToggle = document.getElementById("themeToggle");
 const savedTheme = localStorage.getItem("theme") || "light";
 
