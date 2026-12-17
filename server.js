@@ -53,7 +53,12 @@ app.use((req, res) => {
 app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-    console.log(`\nServer running on: http://localhost:${PORT}`);
-    console.log(`API Health: http://localhost:${PORT}/api/health\n`);
-});
+
+if (process.env.NODE_ENV !== "production") {
+    app.listen(PORT, () => {
+        console.log(`\nServer running on: http://localhost:${PORT}`);
+        console.log(`API Health: http://localhost:${PORT}/api/health\n`);
+    });
+}
+
+module.exports = app;
