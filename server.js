@@ -17,6 +17,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+// Serve Static Frontend Files (CSS, JS, Images)
+app.use(express.static(path.join(__dirname, "frontend")));
+
 // Database Connection
 connectDB();
 
@@ -34,9 +37,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Serve Frontend Files
-app.use(express.static(path.join(__dirname, "frontend")));
-
+// Root Route
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "frontend", "auth.html"));
 });
